@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ข้อมูลโรงเรียนต้นสังกัดนักเรียน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=Noto+Serif+Thai:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --blue: #2563EB;
+    --blue-light: #EFF6FF;
+    --blue-mid: #BFDBFE;
+    --teal: #0D9488;
+    --teal-light: #F0FDFA;
+    --amber: #D97706;
+    --amber-light: #FFFBEB;
+    --red: #DC2626;
+    --red-light: #FEF2F2;
+    --purple: #7C3AED;
+    --green: #16A34A;
+    --pink: #DB2777;
+    --orange: #EA580C;
+    --cyan: #0891B2;
+    --slate: #475569;
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text: #0F172A;
+    --text-2: #475569;
+    --text-3: #94A3B8;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+
+  .sidebar-logo {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-logo h2 {
+    font-family: 'Noto Serif Thai', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .sidebar-logo p {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 4px;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-2);
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    transition: all 0.15s;
+    font-family: 'Sarabun', sans-serif;
+  }
+
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+
+  .nav-item.active {
+    background: var(--blue-light);
+    color: var(--blue);
+    font-weight: 500;
+  }
+
+  .nav-item .nav-icon {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .nav-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ===== MAIN CONTENT ===== */
+  .main {
+    margin-left: 220px;
+    min-height: 100vh;
+  }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .topbar-title { font-size: 18px; font-weight: 600; }
+  .topbar-sub { font-size: 13px; color: var(--text-3); margin-top: 2px; }
+
+  .page { display: none; padding: 32px; }
+  .page.active { display: block; }
+
+  /* ===== STATS ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-label { font-size: 12px; color: var(--text-3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-weight: 600; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text-3); margin-top: 6px; }
+
+  .stat-card.blue .stat-value { color: var(--blue); }
+  .stat-card.teal .stat-value { color: var(--teal); }
+  .stat-card.amber .stat-value { color: var(--amber); }
+  .stat-card.slate .stat-value { color: var(--slate); }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title { font-size: 15px; font-weight: 600; }
+  .card-sub { font-size: 13px; color: var(--text-3); margin-top: 2px; }
+  .card-body { padding: 24px; }
+
+  /* ===== ROOM TABS ===== */
+  .room-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .room-tab {
+    padding: 7px 20px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    background: none;
+    color: var(--text-2);
+    transition: all 0.15s;
+    font-family: 'Sarabun', sans-serif;
+  }
+
+  .room-tab:hover { border-color: var(--blue); color: var(--blue); }
+  .room-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  /* ===== FORM ===== */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 20px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+    margin-bottom: 6px;
+  }
+
+  .form-group input,
+  .form-group select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: 'Sarabun', sans-serif;
+    color: var(--text);
+    background: var(--surface);
+    transition: border-color 0.15s;
+    outline: none;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  }
+
+  .btn-primary {
+    padding: 9px 20px;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Sarabun', sans-serif;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { background: #1D4ED8; }
+
+  /* ===== TABLE ===== */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  thead th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:hover { background: var(--bg); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 12px 14px; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .badge-local { background: #D1FAE5; color: #065F46; }
+  .badge-other { background: #FEF3C7; color: #92400E; }
+
+  .btn-del {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-3);
+    cursor: pointer;
+    padding: 4px 10px;
+    font-size: 12px;
+    transition: all 0.15s;
+    font-family: 'Sarabun', sans-serif;
+  }
+  .btn-del:hover { border-color: var(--red); color: var(--red); background: var(--red-light); }
+
+  /* ===== CHART PAGE ===== */
+  .charts-heading {
+    margin-bottom: 24px;
+  }
+
+  .charts-heading h1 {
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .charts-heading p {
+    font-size: 14px;
+    color: var(--text-2);
+    margin-top: 4px;
+  }
+
+  .rooms-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+  }
+
+  .chart-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .chart-card-sub {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-bottom: 20px;
+  }
+
+  .donut-wrap {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin: 0 auto 20px;
+  }
+
+  .donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .donut-center-num { font-size: 26px; font-weight: 600; color: var(--text); }
+  .donut-center-lbl { font-size: 11px; color: var(--text-3); }
+
+  .legend-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+
+  .legend-row-left { display: flex; align-items: center; gap: 8px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .legend-name { color: var(--text-2); }
+  .legend-count { font-weight: 500; color: var(--text); }
+
+  .no-data {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-3);
+    font-size: 14px;
+  }
+
+  .no-data-icon { font-size: 32px; margin-bottom: 12px; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .rooms-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .page { padding: 20px; }
+
+    .mobile-nav {
+      display: flex !important;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .mobile-nav {
+    display: none;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    gap: 4px;
+    overflow-x: auto;
+  }
+
+  .mobile-nav-btn {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    background: none;
+    color: var(--text-2);
+    white-space: nowrap;
+    font-family: 'Sarabun', sans-serif;
+  }
+
+  .mobile-nav-btn.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h2>ระบบข้อมูลนักเรียน</h2>
+    <p>โรงเรียนมัธยมต้นต้นสังกัด</p>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" onclick="goPage('home')" id="nav-home">
+      <span class="nav-icon">🏠</span> หน้าแรก
+    </button>
+    <button class="nav-item" onclick="goPage('local')" id="nav-local">
+      <span class="nav-icon">📍</span> โรงเรียนในสมุทรสาคร
+    </button>
+    <button class="nav-item" onclick="goPage('other')" id="nav-other">
+      <span class="nav-icon">🗺️</span> โรงเรียนต่างจังหวัด
+    </button>
+  </nav>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <!-- Mobile Nav -->
+  <div class="mobile-nav" id="mobileNav">
+    <button class="mobile-nav-btn active" onclick="goPage('home')" id="mnav-home">หน้าแรก</button>
+    <button class="mobile-nav-btn" onclick="goPage('local')" id="mnav-local">สมุทรสาคร</button>
+    <button class="mobile-nav-btn" onclick="goPage('other')" id="mnav-other">ต่างจังหวัด</button>
+  </div>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbarTitle">ภาพรวมและจัดการข้อมูล</div>
+      <div class="topbar-sub" id="topbarSub">กรอกและดูข้อมูลนักเรียนแยกตามห้อง</div>
+    </div>
+  </div>
+
+  <!-- Page: Home -->
+  <div class="page active" id="page-home">
+    <div class="stats-grid">
+      <div class="stat-card slate">
+        <div class="stat-label">นักเรียนทั้งหมด</div>
+        <div class="stat-value" id="st-total">0</div>
+        <div class="stat-sub">รวมทุกห้อง</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label">ห้อง 1</div>
+        <div class="stat-value" id="st-r1">0</div>
+        <div class="stat-sub">นักเรียน</div>
+      </div>
+      <div class="stat-card teal">
+        <div class="stat-label">ห้อง 2</div>
+        <div class="stat-value" id="st-r2">0</div>
+        <div class="stat-sub">นักเรียน</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-label">จากต่างจังหวัด</div>
+        <div class="stat-value" id="st-other">0</div>
+        <div class="stat-sub">คน</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">เพิ่มข้อมูลนักเรียน</div>
+          <div class="card-sub">กรอกชื่อ โรงเรียนมัธยมต้น และจังหวัด</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="room-tabs">
+          <button class="room-tab active" onclick="switchRoom(1)" id="rtab1">ห้อง 1</button>
+          <button class="room-tab" onclick="switchRoom(2)" id="rtab2">ห้อง 2</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>ชื่อนักเรียน</label>
+            <input type="text" id="inp-name" placeholder="เช่น สมชาย ใจดี">
+          </div>
+          <div class="form-group">
+            <label>โรงเรียนมัธยมต้น</label>
+            <input type="text" id="inp-school" placeholder="เช่น โรงเรียนเมืองสมุทรสาคร">
+          </div>
+          <div class="form-group">
+            <label>จังหวัด</label>
+            <select id="inp-prov">
+              <option value="สมุทรสาคร">สมุทรสาคร</option>
+              <option value="กรุงเทพมหานคร">กรุงเทพมหานคร</option>
+              <option value="นนทบุรี">นนทบุรี</option>
+              <option value="ปทุมธานี">ปทุมธานี</option>
+              <option value="สมุทรปราการ">สมุทรปราการ</option>
+              <option value="นครปฐม">นครปฐม</option>
+              <option value="ราชบุรี">ราชบุรี</option>
+              <option value="เพชรบุรี">เพชรบุรี</option>
+              <option value="ชลบุรี">ชลบุรี</option>
+              <option value="ประจวบคีรีขันธ์">ประจวบคีรีขันธ์</option>
+              <option value="อยุธยา">อยุธยา</option>
+              <option value="สระบุรี">สระบุรี</option>
+              <option value="ลพบุรี">ลพบุรี</option>
+              <option value="สุพรรณบุรี">สุพรรณบุรี</option>
+              <option value="เชียงใหม่">เชียงใหม่</option>
+              <option value="ขอนแก่น">ขอนแก่น</option>
+              <option value="นครราชสีมา">นครราชสีมา</option>
+              <option value="อุบลราชธานี">อุบลราชธานี</option>
+              <option value="สงขลา">สงขลา</option>
+              <option value="อื่นๆ">อื่นๆ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="visibility:hidden">add</label>
+            <button class="btn-primary" onclick="addStudent()">+ เพิ่มนักเรียน</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="studentTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ชื่อนักเรียน</th>
+                <th>โรงเรียนมัธยมต้น</th>
+                <th>จังหวัด</th>
+                <th>ประเภท</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="studentBody">
+              <tr><td colspan="6"><div class="no-data"><div class="no-data-icon">📋</div>ยังไม่มีข้อมูลนักเรียนในห้องนี้</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page: Local -->
+  <div class="page" id="page-local">
+    <div class="charts-heading">
+      <h1>โรงเรียนในสมุทรสาคร</h1>
+      <p>สัดส่วนนักเรียนที่มาจากโรงเรียนในจังหวัดสมุทรสาคร แยกตามห้องเรียน</p>
+    </div>
+    <div class="rooms-grid" id="localGrid"></div>
+  </div>
+
+  <!-- Page: Other -->
+  <div class="page" id="page-other">
+    <div class="charts-heading">
+      <h1>โรงเรียนต่างจังหวัด</h1>
+      <p>สัดส่วนนักเรียนที่มาจากโรงเรียนนอกจังหวัดสมุทรสาคร แยกตามห้องเรียน</p>
+    </div>
+    <div class="rooms-grid" id="otherGrid"></div>
+  </div>
+
+</div>
+
+<script>
+  // ===== STATE =====
+  let currentRoom = 1;
+  let students = { 1: [], 2: [] };
+  let chartInstances = {};
+
+  const CHART_COLORS = [
+    '#2563EB','#0D9488','#D97706','#7C3AED','#DC2626',
+    '#16A34A','#DB2777','#EA580C','#0891B2','#65A30D',
+    '#9333EA','#0284C7','#B45309','#BE185D'
+  ];
+
+  // ===== NAVIGATION =====
+  const pageTitles = {
+    home: ['ภาพรวมและจัดการข้อมูล', 'กรอกและดูข้อมูลนักเรียนแยกตามห้อง'],
+    local: ['โรงเรียนในสมุทรสาคร', 'กราฟแสดงสัดส่วนนักเรียนจากโรงเรียนในจังหวัด'],
+    other: ['โรงเรียนต่างจังหวัด', 'กราฟแสดงสัดส่วนนักเรียนจากโรงเรียนนอกจังหวัด'],
+  };
+
+  function goPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
+
+    document.getElementById('page-' + name).classList.add('active');
+    const sideNav = document.getElementById('nav-' + name);
+    if (sideNav) sideNav.classList.add('active');
+    const mNav = document.getElementById('mnav-' + name);
+    if (mNav) mNav.classList.add('active');
+
+    document.getElementById('topbarTitle').textContent = pageTitles[name][0];
+    document.getElementById('topbarSub').textContent = pageTitles[name][1];
+
+    if (name === 'local') buildChartPage('local');
+    if (name === 'other') buildChartPage('other');
+  }
+
+  // ===== ROOM =====
+  function switchRoom(r) {
+    currentRoom = r;
+    document.getElementById('rtab1').classList.toggle('active', r === 1);
+    document.getElementById('rtab2').classList.toggle('active', r === 2);
+    renderTable();
+  }
+
+  // ===== ADD STUDENT =====
+  function addStudent() {
+    const name = document.getElementById('inp-name').value.trim();
+    const school = document.getElementById('inp-school').value.trim();
+    const prov = document.getElementById('inp-prov').value;
+
+    if (!name) { alert('กรุณากรอกชื่อนักเรียน'); return; }
+    if (!school) { alert('กรุณากรอกชื่อโรงเรียน'); return; }
+
+    students[currentRoom].push({ name, school, prov });
+    document.getElementById('inp-name').value = '';
+    document.getElementById('inp-school').value = '';
+    renderTable();
+    updateStats();
+  }
+
+  function removeStudent(room, idx) {
+    if (!confirm('ต้องการลบข้อมูลนักเรียนคนนี้?')) return;
+    students[room].splice(idx, 1);
+    renderTable();
+    updateStats();
+  }
+
+  // ===== TABLE =====
+  function renderTable() {
+    const arr = students[currentRoom];
+    const tbody = document.getElementById('studentBody');
+    if (!arr.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="no-data"><div class="no-data-icon">📋</div>ยังไม่มีข้อมูลนักเรียนในห้องนี้</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = arr.map((s, i) => `
+      <tr>
+        <td style="color:var(--text-3);font-size:13px">${i + 1}</td>
+        <td style="font-weight:500">${esc(s.name)}</td>
+        <td style="color:var(--text-2)">${esc(s.school)}</td>
+        <td>${esc(s.prov)}</td>
+        <td><span class="badge ${s.prov === 'สมุทรสาคร' ? 'badge-local' : 'badge-other'}">${s.prov === 'สมุทรสาคร' ? 'สมุทรสาคร' : 'ต่างจังหวัด'}</span></td>
+        <td><button class="btn-del" onclick="removeStudent(${currentRoom},${i})">ลบ</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ===== STATS =====
+  function updateStats() {
+    const all = [...students[1], ...students[2]];
+    document.getElementById('st-total').textContent = all.length;
+    document.getElementById('st-r1').textContent = students[1].length;
+    document.getElementById('st-r2').textContent = students[2].length;
+    document.getElementById('st-other').textContent = all.filter(s => s.prov !== 'สมุทรสาคร').length;
+  }
+
+  // ===== CHARTS =====
+  function buildChartPage(type) {
+    const gridId = type === 'local' ? 'localGrid' : 'otherGrid';
+    const grid = document.getElementById(gridId);
+    grid.innerHTML = '';
+
+    [1, 2].forEach(room => {
+      const filtered = students[room].filter(s =>
+        type === 'local' ? s.prov === 'สมุทรสาคร' : s.prov !== 'สมุทรสาคร'
+      );
+
+      const card = document.createElement('div');
+      card.className = 'chart-card';
+
+      if (!filtered.length) {
+        card.innerHTML = `
+          <div class="chart-card-title">ห้อง ${room}</div>
+          <div class="chart-card-sub">${type === 'local' ? 'นักเรียนจากสมุทรสาคร' : 'นักเรียนต่างจังหวัด'}</div>
+          <div class="no-data"><div class="no-data-icon">📊</div>ยังไม่มีข้อมูล</div>
+        `;
+        grid.appendChild(card);
+        return;
+      }
+
+      // Count by school
+      const counts = {};
+      filtered.forEach(s => { counts[s.school] = (counts[s.school] || 0) + 1; });
+      const labels = Object.keys(counts);
+      const data = Object.values(counts);
+      const total = data.reduce((a, b) => a + b, 0);
+      const cid = `donut-${type}-${room}`;
+
+      const legendHTML = labels.map((l, i) => `
+        <div class="legend-row">
+          <div class="legend-row-left">
+            <div class="legend-swatch" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></div>
+            <span class="legend-name">${l}</span>
+          </div>
+          <span class="legend-count">${counts[l]} คน (${Math.round(counts[l] / total * 100)}%)</span>
+        </div>
+      `).join('');
+
+      card.innerHTML = `
+        <div class="chart-card-title">ห้อง ${room}</div>
+        <div class="chart-card-sub">${total} คน · ${type === 'local' ? 'จากสมุทรสาคร' : 'จากต่างจังหวัด'}</div>
+        <div class="donut-wrap">
+          <canvas id="${cid}" role="img" aria-label="กราฟวงกลมโรงเรียนห้อง ${room}"></canvas>
+          <div class="donut-center">
+            <div class="donut-center-num">${total}</div>
+            <div class="donut-center-lbl">คน</div>
+          </div>
+        </div>
+        <div class="legend-list">${legendHTML}</div>
+      `;
+      grid.appendChild(card);
+
+      setTimeout(() => {
+        if (chartInstances[cid]) chartInstances[cid].destroy();
+        const ctx = document.getElementById(cid).getContext('2d');
+        chartInstances[cid] = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data,
+              backgroundColor: CHART_COLORS.slice(0, data.length),
+              borderWidth: 2,
+              borderColor: '#fff',
+              hoverBorderWidth: 3,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ` ${ctx.label}: ${ctx.raw} คน (${Math.round(ctx.raw / total * 100)}%)`
+                }
+              }
+            }
+          }
+        });
+      }, 50);
+    });
+  }
+
+  // ===== Enter key support =====
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (document.activeElement.id === 'inp-name' || document.activeElement.id === 'inp-school')) {
+      addStudent();
+    }
+  });
+</script>
+</body>
+</html>
